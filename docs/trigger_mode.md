@@ -1,0 +1,81 @@
+# Trigger Modes
+Activate a trigger mode by
+``` shell
+v4l2-ctl -d <SUBDEV> -c  trigger_mode=<trigger mode number>
+```
+The trigger mode remains set until it is deactivated with 
+``` shell
+v4l2-ctl -d <SUBDEV> -c trigger_mode=0
+```
+`trigger_mode` is a V4L2 menu control, so only the trigger modes the connected sensor model actually supports (see the table below) are listed by
+``` shell
+v4l2-ctl -d <SUBDEV> -L    # or --list-ctrls-menus
+```
+Setting an unsupported mode number is still rejected with `-EINVAL`, whether or not it appears in the menu.
+
+Following you will find timing diagrams to illustrate the specific behavior of each mode.
+## External and pulse width trigger mode (1 or 2)
+![External trigger mode](../docs/plantuml/tm_external.svg)
+
+## Self trigger mode (3)
+This feature uses the retrigger period register (reg13-16) to emulate a self-triggered mode that looks like the native streaming mode but with nanosecond accurate shutter speed setting and flash trigger output. The external trigger hardware signal is disabled in this mode. 
+
+Be aware that the maximum framerate depends on the readout time of the sensor PLUS the shutter time in this mode (in contrast to the streaming mode where it is possible to expose the sensor PARALLEL to readout)
+
+![Self trigger mode](../docs/plantuml/tm_self.svg)
+
+## Single trigger mode (4)
+Trigger the image acquisition by executing 
+``` shell
+v4l2-ctl -d <SUBDEV> -c single_trigger=1
+``` 
+![Single trigger mode](../docs/plantuml/tm_single.svg)
+
+## Self and sync trigger mode (3 and 5)
+This mode is used to synchronise two or more sensor modules using a master/slave synchronisation.
+
+Be aware of that you have to enable the flash output of the master sensor. Connect flash output of the master to trigger input of the slave sensor modules.
+
+![Self and sync trigger mode](../docs/plantuml/tm_masterslave.svg)
+
+## Stream edge trigger mode (6)
+![Stream edge trigger mode](../docs/plantuml/tm_stream_edge.svg)
+
+## Stream level trigger mode (7)
+![Stream level trigger mode](../docs/plantuml/tm_stream_level.svg)
+
+## Support for trigger modes
+In the table below you can find, which camera supports which trigger mode.
+
+
+| cameras | 1: external | 2: pulsewidth | 3: self | 4: single | 5: sync | 6: stream_edge | 7: stream_level | 8: overlap |
+| ------ | --- | --- | --- | --- | --- | --- | --- | --- |
+| IMX178 | yes |   - | yes | yes | yes |   - |   - |   - |
+| IMX183 | yes |   - | yes | yes | yes |   - |   - |   - |
+| IMX226 | yes |   - | yes | yes | yes | yes | yes |   - |
+| IMX250 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX290 |   - |   - |   - |   - |   - |   - |   - |   - |
+| IMX252 | yes | yes | yes | yes |   - |   - |   - | yes |
+| IMX264 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX265 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX273 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX296 | yes | yes | yes |   - |   - |   - |   - |   - |
+| IMX297 | yes | yes | yes |   - |   - |   - |   - |   - |
+| IMX327 |   - |   - |   - |   - |   - |   - |   - |   - |
+| IMX335 |   - |   - |   - |   - |   - |   - |   - |   - |
+| IMX392 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX412 |   - |   - |   - |   - | yes |   - |   - |   - |
+| IMX415 |   - |   - |   - |   - |   - |   - |   - |   - |
+| IMX462 |   - |   - |   - |   - |   - |   - |   - |   - |
+| IMX565 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX566 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX567 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX568 | yes | yes | yes | yes |   - |   - |   - |   - |
+| IMX585 |   - |   - |   - |   - |   - |   - |   - |   - |
+| IMX900 | yes | yes | yes | yes |   - |   - |   - |   - |
+| OV7251 |   - |   - |   - |   - |   - |   - |   - |   - |
+| OV9281 | yes |   - |   - |   - |   - |   - |   - |   - |
+| AR2020 |   - |   - |   - |   - |   - |   - |   - |   - |
+
+#### Note
+The overlap trigger jitter for IMX252 is between 11.7µs and 30.5µs.

@@ -1,0 +1,36 @@
+# Build artifacts
+build/
+*.deb
+*.buildinfo
+*.changes
+*.ko
+*.o
+*.mod
+*.mod.c
+*.cmd
+*.order
+*.symvers
+.tmp_versions/
+
+# Editor / backup files
+*.bak
+*.bak2
+*.orig
+*~
+*.swp
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# Confidential / vendor material — never commit these
+*.pdf
+*.eml
+*datasheet*
+*Datasheet*
+*DATASHEET*
+*confidential*
+*Confidential*
+*NDA*
+my_vc_config_backup.txt
+WORKING_MONO_config.txt

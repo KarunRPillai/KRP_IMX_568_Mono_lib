@@ -1,0 +1,36 @@
+KRP IMX568 Mono Library for Raspberry Pi 5
+==========================================
+
+IMX568 / DFM 36SX568-ML Raspberry Pi 5 monochrome adaptation
+Copyright (C) 2026 Karun R Pillai
+
+This work is a derivative of the Vision Components "vc_mipi_raspi" MIPI
+camera driver:
+
+    Copyright (C) Vision Components GmbH
+    https://github.com/VC-MIPI-modules/vc_mipi_raspi
+
+Both the original work and this derivative are licensed under the
+GNU General Public License, version 2 (see the LICENSE file).
+
+Summary of changes made in this derivative (Karun R Pillai, 2026):
+  - Operates without the Vision Components module controller (I2C 0x10):
+    the IMX568 device descriptor is synthesized in software.
+  - Module power-up handshake, mode-set and trigger/IO writes that assume
+    VC hardware are bypassed.
+  - 4-lane MIPI (LANESEL), 891 Mbps link rate and D-PHY global timing
+    configured for the IMX568 on the Raspberry Pi 5 (BCM2712).
+  - Sensor line timing (HMAX) corrected so full-height 2464x2064 frames
+    transmit completely over the RP1 CFE at 891 Mbps.
+  - Vertical output size and standby / master-start sequencing adjusted
+    for reliable streaming without the module controller.
+  - Packaged and documented as a monochrome bring-up library for the
+    DFM 36SX568-ML on Raspberry Pi 5.
+
+Register values in this derivative are taken from publicly available
+open-source drivers for sibling Sony sensors. No confidential Sony
+documentation is included in or required by this work.
+
+As required by the GPL v2, the complete corresponding source code is
+included with this distribution, and the original copyright notices and
+license are preserved.
