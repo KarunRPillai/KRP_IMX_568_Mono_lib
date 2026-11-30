@@ -50,16 +50,30 @@ sudo i2cdetect -y 11
 
 ## 3. Software requirements
 
-- Raspberry Pi OS (64-bit, Bookworm-based)
-- Kernel headers for the running kernel (the package builds via DKMS on install)
+- Raspberry Pi OS (64-bit, Bookworm or Trixie based)
+- Kernel headers that **match the running kernel** (DKMS needs these to build the module)
 - Tested on kernel `6.18.34+rpt-rpi-2712`
 
-Install build prerequisites:
+Install the build tools:
 ```bash
 sudo apt update
-sudo apt install -y raspberrypi-kernel-headers dkms build-essential \
-    device-tree-compiler dpkg-dev debhelper dos2unix v4l-utils i2c-tools
+sudo apt install -y dkms build-essential device-tree-compiler \
+    dpkg-dev debhelper dos2unix v4l-utils i2c-tools
 ```
+
+**Kernel headers.** Do not rely on the old `raspberrypi-kernel-headers`
+package name (it is not present on Trixie). The headers must match your
+**running** kernel. On most Pi OS images they are already installed. Check:
+```bash
+ls /lib/modules/$(uname -r)/build  && echo "headers present"
+```
+If that path exists, you are done. If not, install the matching headers:
+```bash
+sudo apt install -y "linux-headers-$(uname -r)"
+```
+If the repositories only offer headers for an older kernel than the one you are
+running (`uname -r`), update the system (`sudo apt full-upgrade` and reboot) so
+the kernel and its headers match, then retry.
 
 ---
 
@@ -99,18 +113,40 @@ sudo apt -f install
 ## 6. Configure the boot overlay
 
 The package installs an example config at
-`/boot/firmware/config_vc-mipi-driver-bcm2712.txt`. Ensure it contains the
-following for a 4-lane Sony sensor on CAM 1:
+`/boot/firmware/config_vc-mipi-driver-bcm2712.txt`.
+
+> **Important — the shipped default config is wrong for this sensor.**
+> Out of the box it enables CAM 0 and sets the manufacturer to Onsemi
+> (`cam1_manu_os`), which points the driver at I2C address **0x36**. The Sony
+> IMX568 is at **0x1a**. If you leave the default, streaming hangs and `dmesg`
+> shows writes `... to 0x36 failed` with error -5. You **must** set the
+> manufacturer to Sony and remove the stray CAM 0 overlay.
+
+Edit the config so it reads exactly (4-lane Sony sensor on CAM 1):
 
 ```
 dtoverlay=vc-mipi-bcm2712-cam1
 dtparam=cam1_lanes4
 dtparam=cam1_manu_sony
+dtparam=cam1_libcamera_off
 dtoverlay=vc-mipi-common-memory-contiguous
 ```
 
-Then include it from the main firmware config if your image requires it, and
-reboot:
+Make sure there is **no** active `dtoverlay=vc-mipi-bcm2712-cam0` line and that
+the manufacturer is `cam1_manu_sony`, not `cam1_manu_os`. You can fix a
+freshly-installed default in place:
+
+```bash
+sudo sed -i 's/^dtparam=cam1_manu_os/dtparam=cam1_manu_sony/' \
+    /boot/firmware/config_vc-mipi-driver-bcm2712.txt
+sudo sed -i 's/^dtoverlay=vc-mipi-bcm2712-cam0/#dtoverlay=vc-mipi-bcm2712-cam0/' \
+    /boot/firmware/config_vc-mipi-driver-bcm2712.txt
+grep -E "^dtoverlay=vc-mipi|^dtparam=cam1" \
+    /boot/firmware/config_vc-mipi-driver-bcm2712.txt   # verify
+```
+
+Then include this config from the main firmware config if your image requires
+it, and reboot:
 ```bash
 sudo reboot
 ```
@@ -157,7 +193,9 @@ A good frame has a spread of values (not all 0 or all 255) and shows your scene.
 
 | Symptom | Cause / fix |
 |---|---|
+| Capture hangs; `dmesg` shows writes `... to 0x36 failed` (error -5) | Config still set to Onsemi (`cam1_manu_os`, I2C 0x36). Set `cam1_manu_sony` (sensor is at 0x1a) and reboot. See section 6. |
 | `No cameras available!` / no `/dev/video0` | Overlay not applied, or wrong CAM connector. Check section 6, confirm 0x1a on bus 11. |
+| `raspberrypi-kernel-headers` not found | Old package name; not on Trixie. Use headers matching the running kernel. See section 3. |
 | `VIDIOC_STREAMON returned -1` | Format/pipeline mismatch. Reboot to reset the pipeline, then retry the capture in section 7. |
 | Build fails with `dh_missing: ... .bak` | Remove stray `*.bak`/`*.orig` files from `src/` before building. |
 | `$'\r': command not found` during build | Windows line endings. Run the `dos2unix` step in section 4. |
